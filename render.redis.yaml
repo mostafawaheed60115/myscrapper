@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: myscrapper-redis
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-redis.txt
+    startCommand: uvicorn app_redis:app --host 0.0.0.0 --port $PORT
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: KANBKAM_BASE_URL
+        value: https://www.kanbkam.com
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        value: 6379
+      - key: REDIS_DB
+        value: 0
+      - key: REDIS_PASSWORD
+        sync: false

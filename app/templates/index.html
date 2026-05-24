@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanbkam Search API Testing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800 flex flex-col items-center py-12 font-sans">
+    <div class="max-w-6xl w-full px-4">
+        <h1 class="text-4xl font-extrabold text-blue-700 mb-8 text-center drop-shadow-sm">Kanbkam API Tester</h1>
+        
+        <div class="bg-white rounded-2xl shadow-xl px-8 py-8 mb-10 border border-gray-100">
+            <form id="searchForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <label for="country" class="block text-sm font-semibold text-gray-700 mb-2">Country</label>
+                        <select id="country" name="country_code" class="block w-full px-4 py-3 text-base border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-sm rounded-xl bg-gray-50 transition-shadow">
+                            <option value="sa">Saudi Arabia (SA)</option>
+                            <option value="ae">UAE (AE)</option>
+                            <option value="kw">Kuwait (KW)</option>
+                            <option value="eg">Egypt (EG)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lang" class="block text-sm font-semibold text-gray-700 mb-2">Language</label>
+                        <select id="lang" name="lang" class="block w-full px-4 py-3 text-base border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-sm rounded-xl bg-gray-50 transition-shadow">
+                            <option value="en">English (EN)</option>
+                            <option value="ar">Arabic (AR)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="query" class="block text-sm font-semibold text-gray-700 mb-2">Search Query</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" name="q" id="query" class="block w-full pl-12 pr-4 py-4 text-lg border border-gray-200 rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-shadow shadow-sm" placeholder="e.g. iphone 15 pro max">
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button type="submit" class="w-full flex justify-center py-4 px-4 border border-transparent rounded-xl shadow-md text-lg font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all hover:shadow-lg transform active:scale-[0.98]">
+                        Search Products
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Meta Results Header -->
+        <div id="resultsMeta" class="hidden mb-6 flex justify-between items-center px-2">
+            <h2 class="text-2xl font-bold text-gray-800">Results <span id="resultCount" class="text-base font-normal text-gray-500 ml-2"></span></h2>
+            <span id="loadingIndicator" class="hidden inline-flex items-center text-sm font-semibold text-blue-700 bg-blue-100 px-4 py-2 rounded-full shadow-sm">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Fetching Data...
+            </span>
+        </div>
+
+        <!-- Pre Error Block -->
+        <div id="errorContainer" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded mb-6 shadow-sm">
+            <p id="errorText" class="font-bold"></p>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Product Cards go here -->
+        </div>
+    </div>
+
+    <!-- Empty State Template for JS -->
+    <template id="emptyStateTemplate">
+        <div class="col-span-1 sm:col-span-2 lg:col-span-3 xl:col-span-4 flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
+            <svg class="w-20 h-20 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="text-xl text-gray-500 font-medium">No products found</p>
+            <p class="text-gray-400 mt-2">Try adjusting your search query</p>
+        </div>
+    </template>
+
+    <!-- Product Card Template for JS -->
+    <template id="productTemplate">
+        <div class="bg-white rounded-2xl flex flex-col overflow-hidden shadow-sm hover:shadow-xl transition-shadow duration-300 border border-gray-100 group relative">
+            <div class="absolute top-3 right-3 z-10">
+                <span class="product-merchant bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm backdrop-blur-sm bg-opacity-90 tracking-wide uppercase">Merchant</span>
+            </div>
+            <div class="product-image-container w-full h-56 bg-white flex items-center justify-center p-4 border-b border-gray-50 overflow-hidden relative">
+                <!-- placeholder -->
+                <div class="animate-pulse absolute inset-0 bg-gray-100 z-0 placeholder"></div>
+                <img src="" alt="Product" class="product-image max-h-full max-w-full object-contain z-10 opacity-0 transition-opacity duration-300 group-hover:scale-105 transform cursor-pointer">
+            </div>
+            <div class="p-5 flex-1 flex flex-col">
+                <h3 class="product-title text-sm font-semibold text-gray-800 mb-2 line-clamp-2 leading-snug flex-1"></h3>
+                <div class="mt-auto">
+                    <div class="flex items-end mt-4 mb-4 gap-1">
+                        <span class="product-price text-2xl font-bold text-gray-900 leading-none"></span>
+                        <span class="product-currency text-sm font-bold text-gray-500 mb-1"></span>
+                    </div>
+                    <a href="#" target="_blank" class="product-link block w-full text-center bg-gray-50 hover:bg-gray-100 text-blue-600 border border-gray-200 font-bold py-2.5 px-4 rounded-xl transition-colors">
+                        View Product
+                    </a>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        document.getElementById('searchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const country = document.getElementById('country').value;
+            const lang = document.getElementById('lang').value;
+            const query = document.getElementById('query').value;
+            
+            if (!query.trim()) {
+                alert("Please enter a search query");
+                return;
+            }
+
+            const resultsMeta = document.getElementById('resultsMeta');
+            const resultCount = document.getElementById('resultCount');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const productsGrid = document.getElementById('productsGrid');
+            const errorContainer = document.getElementById('errorContainer');
+            const errorText = document.getElementById('errorText');
+            
+            errorContainer.classList.add('hidden');
+            resultsMeta.classList.remove('hidden');
+            loadingIndicator.classList.remove('hidden');
+            resultCount.textContent = '';
+            productsGrid.innerHTML = ''; // clear grid
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        country_code: country,
+                        lang: lang,
+                        q: query
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                resultCount.textContent = `(${data.total_results || 0} found)`;
+                
+                if (!data.products || data.products.length === 0) {
+                    const emptyTemplate = document.getElementById('emptyStateTemplate').content.cloneNode(true);
+                    productsGrid.appendChild(emptyTemplate);
+                } else {
+                    const template = document.getElementById('productTemplate').content;
+                    
+                    data.products.forEach(product => {
+                        const clone = template.cloneNode(true);
+                        
+                        clone.querySelector('.product-title').textContent = product.title;
+                        clone.querySelector('.product-title').title = product.title;
+                        
+                        // Price Formatter
+                        const formattedPrice = Number(product.price).toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                        clone.querySelector('.product-price').textContent = formattedPrice;
+                        clone.querySelector('.product-currency').textContent = product.currency;
+                        
+                        const merchantEl = clone.querySelector('.product-merchant');
+                        if (product.merchant) {
+                            merchantEl.textContent = product.merchant;
+                            // Coloring badge by merchant
+                            if (product.merchant.toLowerCase().includes('amazon')) {
+                                merchantEl.className = "product-merchant bg-orange-100 text-orange-800 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm backdrop-blur-sm bg-opacity-90 tracking-wide uppercase";
+                            } else if (product.merchant.toLowerCase().includes('noon')) {
+                                merchantEl.className = "product-merchant bg-yellow-100 text-yellow-800 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm backdrop-blur-sm bg-opacity-90 tracking-wide uppercase";
+                            }
+                        } else {
+                            merchantEl.style.display = 'none';
+                        }
+                        
+                        clone.querySelector('.product-link').href = product.link;
+                        
+                        const imgEl = clone.querySelector('.product-image');
+                        const placeholder = clone.querySelector('.placeholder');
+                        
+                        if (product.image_url) {
+                            imgEl.src = product.image_url;
+                            imgEl.onload = () => {
+                                placeholder.style.display = 'none';
+                                imgEl.classList.remove('opacity-0');
+                            }
+                            imgEl.onerror = () => {
+                                // Fallback image if breaks
+                                placeholder.classList.remove('animate-pulse');
+                                placeholder.innerHTML = '<div class="w-full h-full flex items-center justify-center text-gray-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>';
+                            }
+                        } else {
+                            imgEl.style.display = 'none';
+                            placeholder.classList.remove('animate-pulse');
+                            placeholder.innerHTML = '<div class="w-full h-full flex items-center justify-center text-gray-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>';
+                        }
+                        
+                        productsGrid.appendChild(clone);
+                    });
+                }
+            } catch (error) {
+                errorContainer.classList.remove('hidden');
+                errorText.textContent = 'Error: ' + error.message;
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
